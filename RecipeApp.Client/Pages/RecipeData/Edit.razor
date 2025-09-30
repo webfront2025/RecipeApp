@@ -1,0 +1,104 @@
+﻿@page "/Recipes/Edit/{id:int}"
+@inject HttpClient Http
+
+<PageTitle>Edit Recipe</PageTitle>
+<div class="container">
+    @if (Recipe == null)
+    {
+        <p>Loading...</p>
+    }
+    else
+    {
+        <EditForm Model="Recipe" OnValidSubmit="UpdateRecipe" FormName="edit">
+            <ValidationSummary />
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger">@errorMessage</div>
+            }
+            <div>
+                <label>Title:</label>
+                <InputText @bind-Value="Recipe.Title" class="form-control" />
+                <ValidationMessage For="() => Recipe.Title"></ValidationMessage>
+            </div>
+            <div>
+                <label>Description:</label>
+                <InputText @bind-Value="Recipe.Description" class="form-control" />
+                <ValidationMessage For="() => Recipe.Description"></ValidationMessage>
+            </div>
+            <div>
+                <label>Ingredients:</label>
+                <InputText @bind-Value="Recipe.Ingredients" class="form-control" />
+                <ValidationMessage For="() => Recipe.Ingredients"></ValidationMessage>
+            </div>
+            <div>
+                <label>Instructions:</label>
+                <InputText @bind-Value="Recipe.Instructions" class="form-control" />
+                <ValidationMessage For="() => Recipe.Instructions"></ValidationMessage>
+            </div>
+            <div>
+                <label>Image URL:</label>
+                <InputText @bind-Value="Recipe.ImageUrl" class="form-control" />
+                <ValidationMessage For="() => Recipe.ImageUrl"></ValidationMessage>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Update Recipe</button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    public Recipe? Recipe { get; set; }
+    [Inject]
+    public NavigationManager? Navman { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Recipe = await Http.GetFromJsonAsync<Recipe>($"api/recipes/{Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading recipe: {ex.Message}");
+            Recipe = null;
+        }
+    }
+
+    private string? errorMessage;
+
+    protected async Task UpdateRecipe()
+    {
+        errorMessage = null;
+        if (Recipe != null && Navman != null)
+        {
+            try
+            {
+                var response = await Http.PutAsJsonAsync($"api/Recipes/{Id}", Recipe);
+                if (response.IsSuccessStatusCode)
+                {
+                    Navman.NavigateTo("/Recipes", true);
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    errorMessage = "You can only edit recipes that you created.";
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    errorMessage = "You must be logged in to edit recipes.";
+                }
+                else
+                {
+                    errorMessage = $"Update failed: {(int)response.StatusCode} {response.ReasonPhrase}";
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating recipe: {ex.Message}");
+                errorMessage = "An unexpected error occurred while updating.";
+            }
+        }
+    }
+}

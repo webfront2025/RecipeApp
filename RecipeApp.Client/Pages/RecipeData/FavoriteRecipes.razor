@@ -1,0 +1,138 @@
+﻿@* @page "/Favorites"
+@inject HttpClient Http
+@using System.Text.Json.Serialization
+@using RecipeApp.Client.Pages.RecipeData
+
+<h3>My Favorite Recipes</h3>
+
+<AuthorizeView>
+    <Authorized>
+        @if (favorites == null)
+        {
+            <p>May be no data</p>
+        }
+        else
+        {
+            <table class="table table-success">
+                <thead>
+                    <tr>
+                        <th>Id</th>
+                        <th>Title</th>
+                        <th>Description</th>
+                        <th>Ingredients</th>
+                        <th>ImageUrl</th>
+                        <th>CreatedAt</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in favorites)
+                    {
+                        <tr>
+                            <td>@f.Recipe.Id</td>
+                            <td>@f.Recipe.Title</td>
+                            <td>@f.Recipe.Description</td>
+                            <td>@f.Recipe.Ingredients</td>
+                            <td>@f.Recipe.ImageUrl</td>
+                            <td>@f.Recipe.CreatedAt</td>
+                            <td>
+                                <a href="/Recipes/Details/@f.Recipe.Id" class="btn-link btn-primary btn-sm">Details</a>
+                                <a href="/Recipes/Delete/@f.Recipe.Id" class="btn-link btn-danger btn-sm">Remove</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p class="text-danger">Only logged in users can see their favorite recipes.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private FavoriteRecipe[]? favorites;
+
+    protected override async Task OnInitializedAsync()
+    {
+        favorites = await Http.GetFromJsonAsync<FavoriteRecipe[]>("api/favoriterecipes");
+    }
+}
+ *@
+
+@*                         Thorsday 11-09-2025  13:45
+ *@
+
+@page "/Favorites"
+@inject HttpClient Http
+@using RecipeApp.Client.Pages.RecipeData
+
+<h3>My Favorite Recipes</h3>
+
+<AuthorizeView>
+    <Authorized>
+        @if (favorites == null || favorites.Length == 0)
+        {
+            <p>No favorite recipes yet.</p>
+        }
+        else
+        {
+            <table class="table table-success">
+                <thead>
+                    <tr>
+                        <th>Id</th>
+                        <th>Title</th>
+                        <th>Description</th>
+                        <th>Ingredients</th>
+                        <th>ImageUrl</th>
+                        <th>CreatedAt</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in favorites)
+                    {
+                        <tr>
+                            <td>@f.Recipe.Id</td>
+                            <td>@f.Recipe.Title</td>
+                            <td>@f.Recipe.Description</td>
+                            <td>@f.Recipe.Ingredients</td>
+                            <td>@f.Recipe.ImageUrl</td>
+                            <td>@f.Recipe.CreatedAt</td>
+                            <td>
+                                <a href="/Recipes/Details/@f.Recipe.Id" class="btn-link btn-primary btn-sm">Details</a>
+                                <button class="btn-link btn-danger btn-sm" @onclick="() => RemoveFavorite(f.Id)">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p class="text-danger">Only logged in users can see their favorite recipes.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private FavoriteRecipe[]? favorites;
+
+    protected override async Task OnInitializedAsync()
+    {
+        favorites = await Http.GetFromJsonAsync<FavoriteRecipe[]>("api/favoriterecipes");
+    }
+
+    private async Task RemoveFavorite(int favoriteId)
+    {
+        var response = await Http.DeleteAsync($"api/favoriterecipes/{favoriteId}");
+        if (response.IsSuccessStatusCode)
+        {
+            favorites = favorites?.Where(f => f.Id != favoriteId).ToArray();
+            Console.WriteLine($"Favorite {favoriteId} removed!");
+        }
+        else
+        {
+            Console.WriteLine("Failed to remove favorite.");
+        }
+    }
+}

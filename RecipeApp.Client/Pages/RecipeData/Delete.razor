@@ -1,0 +1,98 @@
+﻿@page "/Recipes/Delete/{id:int}"
+@inject HttpClient Http
+
+<PageTitle>Delete Recipe</PageTitle>
+@if (Recipe == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="container">
+        <div class="alert alert-danger">
+            <h4>Are you sure you want to delete this recipe?</h4>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">@Recipe.Title</h5>
+                <p class="card-text"><strong>Description:</strong> @Recipe.Description</p>
+                <p class="card-text"><strong>Ingredients:</strong> @Recipe.Ingredients</p>
+                <p class="card-text"><strong>Instructions:</strong> @Recipe.Instructions</p>
+                @if (!string.IsNullOrEmpty(Recipe.ImageUrl))
+                {
+                    <img src="@Recipe.ImageUrl" alt="@Recipe.Title" class="img-fluid" style="max-width: 200px;" />
+                }
+            </div>
+        </div>
+        <br />
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+        <button class="btn btn-danger btn-sm" @onclick="DeleteRecipe">Delete Recipe</button>
+        <button class="btn btn-secondary btn-sm" @onclick="GoToRecipes">Cancel</button>
+    </div>
+}
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    public Recipe? Recipe { get; set; }
+    [Inject]
+    public NavigationManager? Navman { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Recipe = await Http.GetFromJsonAsync<Recipe>($"api/recipes/{Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading recipe: {ex.Message}");
+            Recipe = null;
+        }
+    }
+
+    private string? errorMessage;
+
+    protected async Task DeleteRecipe()
+    {
+        if (Navman != null)
+        {
+            try
+            {
+                var response = await Http.DeleteAsync($"api/recipes/{Id}");
+                if (response.IsSuccessStatusCode)
+                {
+                    Navman.NavigateTo("/Recipes", true);
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    errorMessage = "You can only delete recipes that you created.";
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    errorMessage = "You must be logged in to delete recipes.";
+                }
+                else
+                {
+                    errorMessage = $"Delete failed: {(int)response.StatusCode} {response.ReasonPhrase}";
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error deleting recipe: {ex.Message}");
+                errorMessage = "An unexpected error occurred while deleting.";
+            }
+        }
+    }
+
+    protected async Task GoToRecipes()
+    {
+        if (Navman != null)
+        {
+            Navman.NavigateTo("/Recipes");
+        }
+    }
+}

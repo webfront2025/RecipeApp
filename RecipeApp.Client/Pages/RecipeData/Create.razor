@@ -1,0 +1,63 @@
+﻿@page "/Recipes/Create"
+@inject HttpClient Http
+@using System.Text.Json.Serialization
+@using RecipeApp.Client.Pages.RecipeData
+@using Microsoft.AspNetCore.Components.Authorization
+
+<h3>Add New Recipe</h3>
+
+<AuthorizeView>
+    <Authorized>
+        <ChildContent Context="authCtx">
+            <EditForm Model="Recipe" OnValidSubmit="AddRecipe" Context="formCtx">
+                <ValidationSummary />
+
+                <div>
+                    <label>Title:</label>
+                    <InputText @bind-Value="Recipe.Title" class="form-control" />
+                    <ValidationMessage For="() => Recipe.Title"></ValidationMessage>
+                </div>
+
+                <div>
+                    <label>Description:</label>
+                    <InputText @bind-Value="Recipe.Description" class="form-control" />
+                    <ValidationMessage For="() => Recipe.Description"></ValidationMessage>
+                </div>
+
+                <div>
+                    <label>Ingredients:</label>
+                    <InputText @bind-Value="Recipe.Ingredients" class="form-control" />
+                    <ValidationMessage For="() => Recipe.Ingredients"></ValidationMessage>
+                </div>
+
+                <div>
+                    <label>Instructions:</label>
+                    <InputText @bind-Value="Recipe.Instructions" class="form-control" />
+                    <ValidationMessage For="() => Recipe.Instructions"></ValidationMessage>
+                </div>
+
+                <div>
+                    <label>Image URL:</label>
+                    <InputText @bind-Value="Recipe.ImageUrl" class="form-control" />
+                    <ValidationMessage For="() => Recipe.ImageUrl"></ValidationMessage>
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-2">Add Recipe</button>
+            </EditForm>
+        </ChildContent>
+    </Authorized>
+    <NotAuthorized>
+        <p class="text-danger">You must be logged in to add recipes.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private Recipe Recipe { get; set; } = new Recipe();
+    [Inject] public NavigationManager Navman { get; set; }
+
+    private async Task AddRecipe()
+    {
+        await Http.PostAsJsonAsync("api/recipes", Recipe);
+        Navman.NavigateTo("/Recipes");
+    }
+}

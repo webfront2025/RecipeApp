@@ -1,0 +1,164 @@
+﻿
+
+@* @page "/Recipes"
+@inject HttpClient Http
+@using System.Text.Json.Serialization
+
+<h3>All Recipes</h3>
+<AuthorizeView>
+    <Authorized>
+<a href="/Recipes/Create" class="btn-link btn-link btn-primary btn-sm">Add New Recipe</a>
+    </Authorized>
+    <NotAuthorized>
+        <p class="text-danger">Only logged in users can see recipes.</p>
+    </NotAuthorized>
+</AuthorizeView>
+@if (recipes == null)
+{
+    <p>May be no data</p>
+}else
+{
+    <table class="table table-success">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Ingredients</th>
+                <th>ImageUrl</th>
+                <th>CreatedAt</th>
+                <th>CreatedById</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in recipes)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Title</td>
+                    <td>@c.Description</td>
+                    <td>@c.Ingredients</td>
+                    <td>@c.ImageUrl</td>
+                    <td>@c.CreatedAt</td>
+                    <td>@c.CreatedById</td>
+                    <td>
+                        <a href="/Recipes/Details/@c.Id" class="btn-link btn-primary btn-sm">Details</a>
+                        <a href="/Recipes/Edit/@c.Id" class="btn-link btn-info btn-sm">Edit</a>
+                        <a href="/Recipes/Delete/@c.Id" class="btn-link btn-danger btn-sm">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+
+@code {
+    private Recipe[]? recipes;
+    protected override async Task OnInitializedAsync()
+    {
+        recipes = await Http.GetFromJsonAsync<Recipe[]>("api/recipes");
+    }
+} *@
+
+
+         @*  // Throsday 11-09-2025  13:12 *@
+
+@page "/Recipes"
+@inject HttpClient Http
+@using RecipeApp.Client.Pages.RecipeData
+
+<h3>All Recipes</h3>
+
+<!-- دکمه Add Recipe فقط برای کاربران لاگین شده -->
+<AuthorizeView>
+    <Authorized>
+        <a href="/Recipes/Create" class="btn-link btn-link btn-primary btn-sm">Add New Recipe</a>
+    </Authorized>
+</AuthorizeView>
+
+@if (recipes == null)
+{
+    <p>May be no data</p>
+}
+else
+{
+    <table class="table table-success">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Ingredients</th>
+                <th>ImageUrl</th>
+                <th>CreatedAt</th>
+                <th>UserId</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in recipes)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Title</td>
+                    <td>@c.Description</td>
+                    <td>@c.Ingredients</td>
+                    <td>@c.ImageUrl</td>
+                    <td>@c.CreatedAt</td>
+                    <td>@c.UserId</td>
+
+                    <td>
+                        <a href="/Recipes/Details/@c.Id" class="btn-link btn-primary btn-sm">Details</a>
+                        <AuthorizeView>
+                            <Authorized>
+                                <a href="/Recipes/Edit/@c.Id" class="btn-link btn-info btn-sm">Edit</a>
+                                <a href="/Recipes/Delete/@c.Id" class="btn-link btn-danger btn-sm">Delete</a>
+                                <button class="btn btn-warning btn-sm" @onclick="() => AddToFavorites(c.Id)">Add to Favorites</button>
+                            </Authorized>
+                        </AuthorizeView>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private Recipe[]? recipes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recipes = await Http.GetFromJsonAsync<Recipe[]>("api/recipes");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading recipes: {ex.Message}");
+            recipes = null;
+        }
+    }
+
+    private async Task AddToFavorites(int recipeId)
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"api/favoriterecipes", new { RecipeId = recipeId });
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"Recipe {recipeId} added to favorites!");
+            }
+            else
+            {
+                Console.WriteLine("Failed to add favorite.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error adding to favorites: {ex.Message}");
+        }
+    }
+}
+
+
